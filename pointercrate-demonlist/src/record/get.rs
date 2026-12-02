@@ -111,8 +111,8 @@ pub async fn approved_records_on(demon: &MinimalDemon, connection: &mut PgConnec
     let mut stream = sqlx::query_as!(
         Fetched,
         r#"SELECT records.id, progress, CASE WHEN players.link_banned THEN NULL ELSE video::text END, players.id AS player_id, 
-         players.name, players.banned, nation::TEXT, iso_country_code::TEXT FROM records INNER JOIN players ON records.player = players.id LEFT OUTER JOIN nationalities ON nationality = iso_country_code WHERE status_ = 'APPROVED' AND 
-         records.demon = $1 ORDER BY progress DESC, date ASC"#,
+         players.name, players.banned, nation::TEXT, iso_country_code::TEXT FROM records INNER JOIN players ON records.player = players.id LEFT OUTER JOIN nationalities ON nationality = iso_country_code WHERE status_ = 'APPROVED' AND
+         records.demon = $1 ORDER BY progress DESC, date ASC, id ASC"#,
         demon.id
     )
     .fetch(connection);
