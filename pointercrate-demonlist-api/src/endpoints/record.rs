@@ -359,7 +359,9 @@ pub async fn delete_note(record_id: i32, note_id: i32, mut auth: Auth<ApiToken>)
 async fn validate(record_id: i32, video: String, body: serde_json::Value, mut connection: PoolConnection<Postgres>) {
     debug!("Verifying that submission {} with video {} actually is valid", record_id, video);
 
-    match reqwest::get(&video).await {
+    // we need this client cus youtube randomly started sending massive headers which caused reqwest::get to break??
+    let client = reqwest::Client::builder().http2_max_header_list_size(256 * 1024).build().unwrap();
+    match client.get(&video).send().await {
         Ok(response) => {
             let status = response.status().as_u16();
 
