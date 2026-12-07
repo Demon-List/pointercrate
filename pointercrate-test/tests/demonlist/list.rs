@@ -3,7 +3,7 @@ use pointercrate_demonlist::{
     demon::{recompute_rated_positions, Demon, FullDemon},
     player::{recompute_scores, DatabasePlayer, FullPlayer, Player},
     record::RecordStatus,
-    LIST_MODERATOR,
+    LIST_HELPER, 
 };
 use pointercrate_test::demonlist::{add_demon, add_simple_record};
 use pointercrate_test::TestClient;
@@ -90,7 +90,7 @@ async fn test_rated_positions_contiguous_after_operations(pool: Pool<Postgres>) 
 async fn test_rerating_demon_restores_demonlist_score_and_position(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let demon = clnt
         .add_demon(&helper, "Bloodbath", 1, 100, "stardust1971", "stardust1971", true)
         .await;
@@ -174,7 +174,7 @@ async fn test_records_filtered_by_rated_position_excludes_unrated(pool: Pool<Pos
 async fn test_heatmap_css_serves_per_list_and_rejects_invalid_list(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let demon = clnt
         .add_demon(&helper, "Bloodbath", 1, 100, "stardust1971", "stardust1971", true)
         .await;
@@ -232,7 +232,7 @@ async fn test_invalid_list_param_is_rejected(pool: Pool<Postgres>) {
 async fn test_unrated_demon_gives_only_ratedplus_score(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let demon = clnt
         .add_demon(&helper, "Bloodbath", 1, 100, "stardust1971", "stardust1971", false)
         .await;
@@ -255,7 +255,7 @@ async fn test_unrated_demon_gives_only_ratedplus_score(pool: Pool<Postgres>) {
 async fn test_rated_demon_gives_both_scores(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let demon = clnt
         .add_demon(&helper, "Bloodbath", 1, 100, "stardust1971", "stardust1971", true)
         .await;
@@ -282,7 +282,7 @@ async fn test_rated_demon_gives_both_scores(pool: Pool<Postgres>) {
 async fn test_patch_demon_to_unrated_removes_demonlist_score(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let demon = clnt
         .add_demon(&helper, "Bloodbath", 1, 100, "stardust1971", "stardust1971", true)
         .await;
@@ -663,7 +663,7 @@ async fn test_ranking_pagination_last_bound_is_reachable_for_both_lists(pool: Po
 async fn test_nation_ranking_differs_by_list(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let demon = clnt
         .add_demon(&helper, "Bloodbath", 1, 100, "stardust1971", "stardust1971", false)
         .await;
@@ -804,7 +804,7 @@ fn test_demon_score_is_list_aware() {
 async fn test_moving_demon_reorders_rated_positions(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let player = DatabasePlayer::by_name_or_create("stardust1971", &mut connection).await.unwrap();
 
     add_demon("A", 1, 100, player.id, player.id, true, &mut connection).await;
@@ -863,7 +863,7 @@ async fn submit_as(
 async fn test_submit_non100_rejected_on_demon_legacy_on_both_lists(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let verifier = DatabasePlayer::by_name_or_create("stardust1971", &mut connection).await.unwrap();
     let legacy = add_demon("Legacy", 200, 10, verifier.id, verifier.id, false, &mut connection).await;
     recompute_rated_positions(&mut connection).await.unwrap();
@@ -876,7 +876,7 @@ async fn test_submit_non100_rejected_on_demon_legacy_on_both_lists(pool: Pool<Po
 async fn test_submit_non100_rejected_on_extended_only_demon(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let verifier = DatabasePlayer::by_name_or_create("stardust1971", &mut connection).await.unwrap();
     let extended = add_demon("Extended", 100, 10, verifier.id, verifier.id, false, &mut connection).await;
     recompute_rated_positions(&mut connection).await.unwrap();
@@ -889,7 +889,7 @@ async fn test_submit_non100_rejected_on_extended_only_demon(pool: Pool<Postgres>
 async fn test_submit_non100_accepted_on_top_unrated_demon(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let verifier = DatabasePlayer::by_name_or_create("stardust1971", &mut connection).await.unwrap();
     let top = add_demon("TopUnrated", 50, 10, verifier.id, verifier.id, false, &mut connection).await;
     recompute_rated_positions(&mut connection).await.unwrap();
@@ -904,7 +904,7 @@ async fn test_time_machine_rated_position_survives_combined_move_and_unrate(pool
     use pointercrate_demonlist::list::List;
 
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let player = DatabasePlayer::by_name_or_create("stardust1971", &mut connection).await.unwrap();
 
     let d1 = add_demon("D1", 1, 100, player.id, player.id, true, &mut connection).await;
@@ -960,7 +960,7 @@ async fn test_time_machine_rated_position_survives_combined_move_and_unrate(pool
 #[sqlx::test(migrations = "../migrations")]
 async fn test_raising_requirement_updates_player_scores(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
 
     let verifier = DatabasePlayer::by_name_or_create("stardust1971", &mut connection).await.unwrap();
     let holder = DatabasePlayer::by_name_or_create("holder", &mut connection).await.unwrap();
@@ -1067,7 +1067,7 @@ async fn test_submit_non100_accepted_on_demon_main_on_demonlist_but_extended_on_
 
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let verifier = DatabasePlayer::by_name_or_create("stardust1971", &mut connection).await.unwrap();
 
     add_demons("Unrated", 1..=60, false, verifier.id, &mut connection).await;
@@ -1094,7 +1094,7 @@ async fn test_submit_non100_accepted_on_demon_main_on_demonlist_but_extended_on_
 async fn test_submit_100_accepted_on_demon_extended_on_demonlist_but_legacy_on_ratedplus(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let target = setup_demon_legacy_on_ratedplus_only(&mut connection).await;
 
     let body = submit_as(&clnt, &helper, target, 100, Status::Ok).await;
@@ -1105,7 +1105,7 @@ async fn test_submit_100_accepted_on_demon_extended_on_demonlist_but_legacy_on_r
 async fn test_submit_non100_rejected_on_demon_extended_on_demonlist_but_legacy_on_ratedplus(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let target = setup_demon_legacy_on_ratedplus_only(&mut connection).await;
 
     let body = submit_as(&clnt, &helper, target, 50, Status::UnprocessableEntity).await;
@@ -1133,7 +1133,7 @@ fn movement_reasons(log: &[serde_json::Value]) -> Vec<String> {
 async fn test_movement_log_reports_unrate_and_rerate_on_demonlist(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let demon = clnt
         .add_demon(&helper, "Bloodbath", 1, 100, "stardust1971", "stardust1971", true)
         .await;
@@ -1151,7 +1151,7 @@ async fn test_movement_log_reports_unrate_and_rerate_on_demonlist(pool: Pool<Pos
 async fn test_movement_log_ignores_rate_changes_on_ratedplus(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let demon = clnt
         .add_demon(&helper, "Bloodbath", 1, 100, "stardust1971", "stardust1971", true)
         .await;
@@ -1170,7 +1170,7 @@ async fn test_movement_log_ignores_rate_changes_on_ratedplus(pool: Pool<Postgres
 async fn test_movement_log_unavailable_for_unrated_demon_on_demonlist(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let demon = clnt
         .add_demon(&helper, "Bloodbath", 1, 100, "stardust1971", "stardust1971", true)
         .await;
@@ -1193,7 +1193,7 @@ async fn test_movement_log_unavailable_for_unrated_demon_on_demonlist(pool: Pool
 async fn test_movement_log_reports_other_unrated_on_demonlist(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let player = DatabasePlayer::by_name_or_create("stardust1971", &mut connection).await.unwrap();
 
     let above = add_demon("Bloodbath", 1, 100, player.id, player.id, true, &mut connection).await;
@@ -1220,7 +1220,7 @@ async fn test_movement_log_reports_other_unrated_on_demonlist(pool: Pool<Postgre
 async fn test_movement_log_reports_other_rated_on_demonlist(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let player = DatabasePlayer::by_name_or_create("stardust1971", &mut connection).await.unwrap();
 
     let above = add_demon("Bloodbath", 1, 100, player.id, player.id, false, &mut connection).await;
@@ -1250,7 +1250,7 @@ async fn test_time_machine_excludes_demon_that_was_unrated_at_that_time(pool: Po
 
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let demon = clnt
         .add_demon(&helper, "Bloodbath", 1, 100, "stardust1971", "stardust1971", false)
         .await;
@@ -1277,7 +1277,7 @@ async fn test_time_machine_excludes_demons_added_after_destination(pool: Pool<Po
 
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let player = DatabasePlayer::by_name_or_create("stardust1971", &mut connection).await.unwrap();
 
     add_demon("Bloodbath", 1, 100, player.id, player.id, true, &mut connection).await;
@@ -1309,7 +1309,7 @@ async fn test_time_machine_reports_no_current_position_for_since_unrated_demon(p
 
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let player = DatabasePlayer::by_name_or_create("stardust1971", &mut connection).await.unwrap();
 
     let above = add_demon("Bloodbath", 1, 100, player.id, player.id, true, &mut connection).await;
@@ -1497,7 +1497,7 @@ async fn test_ranking_payload_exposes_per_list_score_and_rank(pool: Pool<Postgre
 async fn test_nation_payload_exposes_rated_positions(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let verifier = DatabasePlayer::by_name_or_create("stardust1971", &mut connection).await.unwrap();
 
     add_demon("Bloodbath", 1, 100, verifier.id, verifier.id, true, &mut connection).await;
@@ -1528,7 +1528,7 @@ async fn test_nation_payload_exposes_rated_positions(pool: Pool<Postgres>) {
 async fn test_unrated_demon_gives_subdivision_only_ratedplus_score(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let demon = clnt
         .add_demon(&helper, "Bloodbath", 1, 100, "stardust1971", "stardust1971", false)
         .await;
@@ -1555,7 +1555,7 @@ async fn test_unrated_demon_gives_subdivision_only_ratedplus_score(pool: Pool<Po
 async fn test_heatmap_css_includes_subdivision_rules_per_list(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let rated_verifier = DatabasePlayer::by_name_or_create("stardust1971", &mut connection).await.unwrap();
     let unrated_verifier = DatabasePlayer::by_name_or_create("stardust1972", &mut connection).await.unwrap();
 

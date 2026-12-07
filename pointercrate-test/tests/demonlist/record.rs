@@ -1,10 +1,7 @@
 use pointercrate_core::error::PointercrateError;
 use pointercrate_core::etag::Taggable;
 use pointercrate_demonlist::{
-    error::DemonlistError,
-    player::{DatabasePlayer, FullPlayer},
-    record::{note::Note, FullRecord, RecordStatus},
-    LIST_HELPER, LIST_MODERATOR,
+    LIST_HELPER, TRIAL_LIST_HELPER, error::DemonlistError, player::{DatabasePlayer, FullPlayer}, record::{FullRecord, RecordStatus, note::Note}, 
 };
 use pointercrate_test::{demonlist::add_simple_record, user::system_user_with_perms};
 use rocket::http::Status;
@@ -173,7 +170,7 @@ async fn test_no_raw_footage_on_unauthed_get(pool: Pool<Postgres>) {
 
     let raw_footage = "https://youtube.com/watch?v=0987654321";
 
-    let user = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
+    let user = pointercrate_test::user::system_user_with_perms(TRIAL_LIST_HELPER, &mut connection).await;
     let player1 = DatabasePlayer::by_name_or_create("stardust1971", &mut connection).await.unwrap();
     let demon1 = pointercrate_test::demonlist::add_demon("Bloodbath", 1, 50, player1.id, player1.id, true, &mut connection).await;
     let submission = serde_json::json! {{"progress": 100, "demon": demon1, "player": player1.name, "video": "https://youtube.com/watch?v=1234567890", "raw_footage": raw_footage, "status": "approved"}};
@@ -200,7 +197,7 @@ async fn test_no_raw_footage_on_unauthed_get(pool: Pool<Postgres>) {
 async fn test_record_note_creation_and_deletion(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = system_user_with_perms(LIST_HELPER, &mut connection).await;
+    let helper = system_user_with_perms(TRIAL_LIST_HELPER, &mut connection).await;
     let player1 = DatabasePlayer::by_name_or_create("stardust1971", &mut connection).await.unwrap();
     let demon1 = pointercrate_test::demonlist::add_demon("Bloodbath", 1, 50, player1.id, player1.id, true, &mut connection).await;
     let record = add_simple_record(100, player1.id, demon1, RecordStatus::Approved, &mut connection).await;
@@ -233,7 +230,7 @@ async fn test_record_note_creation_and_deletion(pool: Pool<Postgres>) {
 async fn test_record_deletion_updates_player_score(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     let player = DatabasePlayer::by_name_or_create("stardust1971", &mut connection).await.unwrap();
     let demon = clnt
         .add_demon(&helper, "Bloodbath", 1, 100, "stardust1972", "stardust1972", true)

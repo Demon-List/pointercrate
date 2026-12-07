@@ -1,9 +1,7 @@
 use pointercrate_core::pagination::PaginationParameters;
 use pointercrate_core_api::pagination::LinksBuilder;
 use pointercrate_demonlist::{
-    demon::{Demon, DemonPositionPagination},
-    player::DatabasePlayer,
-    LIST_MODERATOR,
+    LIST_HELPER, demon::{Demon, DemonPositionPagination}, player::DatabasePlayer,
 };
 use rocket::http::Status;
 use sqlx::{Pool, Postgres};
@@ -12,7 +10,7 @@ use sqlx::{Pool, Postgres};
 async fn test_add_demon_ratelimits(pool: Pool<Postgres>) {
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
-    let user = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let user = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
 
     let demon = serde_json::json! {{"name": "Bloodbath", "requirement": 90, "position": 1, "verifier": "Riot", "publisher": "Riot", "creators": [], "level_id": 10565740, "rated": true}};
 

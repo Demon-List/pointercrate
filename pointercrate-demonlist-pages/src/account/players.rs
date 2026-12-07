@@ -1,7 +1,7 @@
 use maud::{html, Markup, PreEscaped};
 use pointercrate_core::{error::PointercrateError, localization::tr, permission::PermissionsManager};
 use pointercrate_core_pages::{error::ErrorFragment, util::filtered_paginator};
-use pointercrate_demonlist::{nationality::Nationality, LIST_MODERATOR};
+use pointercrate_demonlist::{LIST_HELPER, nationality::Nationality};
 use pointercrate_user::auth::{AuthenticatedUser, NonMutating};
 use pointercrate_user_pages::account::AccountPageTab;
 use sqlx::PgConnection;
@@ -11,7 +11,7 @@ pub struct PlayersPage;
 #[async_trait::async_trait]
 impl AccountPageTab for PlayersPage {
     fn should_display_for(&self, permissions_we_have: u16, permissions: &PermissionsManager) -> bool {
-        permissions.require_permission(permissions_we_have, LIST_MODERATOR).is_ok()
+        permissions.require_permission(permissions_we_have, LIST_HELPER).is_ok()
     }
 
     fn initialization_script(&self) -> String {

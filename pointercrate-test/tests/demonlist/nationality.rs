@@ -1,7 +1,5 @@
 use pointercrate_demonlist::{
-    nationality::{Nationality, RankedNation},
-    player::{DatabasePlayer, Player},
-    LIST_MODERATOR,
+    LIST_HELPER, nationality::{Nationality, RankedNation}, player::{DatabasePlayer, Player},
 };
 use rocket::http::Status;
 use sqlx::{Pool, Postgres};
@@ -20,7 +18,7 @@ pub async fn test_search_nation(pool: Pool<Postgres>) {
     };
     player.set_nationality(Some(nationality), &mut connection).await.unwrap();
 
-    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
     client.add_demon(&helper, "Bloodbath", 1, 100, PLAYER_NAME, PLAYER_NAME, true).await;
 
     let json: Vec<RankedNation> = client

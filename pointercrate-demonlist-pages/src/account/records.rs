@@ -11,7 +11,7 @@ use pointercrate_core_pages::{
 use pointercrate_demonlist::{
     demon::{current_list, Demon},
     list::List,
-    LIST_HELPER,
+    TRIAL_LIST_HELPER,
 };
 use pointercrate_user::auth::{AuthenticatedUser, NonMutating};
 use pointercrate_user_pages::account::AccountPageTab;
@@ -22,7 +22,7 @@ pub struct RecordsPage;
 #[async_trait::async_trait]
 impl AccountPageTab for RecordsPage {
     fn should_display_for(&self, permissions_we_have: u16, permissions: &PermissionsManager) -> bool {
-        permissions.require_permission(permissions_we_have, LIST_HELPER).is_ok()
+        permissions.require_permission(permissions_we_have, TRIAL_LIST_HELPER).is_ok()
     }
 
     fn initialization_script(&self) -> String {

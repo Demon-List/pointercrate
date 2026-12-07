@@ -1,8 +1,9 @@
+use pointercrate_demonlist::TRIAL_LIST_HELPER;
 use pointercrate_demonlist::record::RecordStatus;
 use pointercrate_demonlist::{
     nationality::{Nationality, Subdivision},
     player::{DatabasePlayer, FullPlayer, Player},
-    LIST_HELPER, LIST_MODERATOR,
+    LIST_HELPER, 
 };
 use rocket::http::Status;
 use serde_json::json;
@@ -51,11 +52,11 @@ async fn test_authenticated_pagination(pool: Pool<Postgres>) {
 }
 
 #[sqlx::test(migrations = "../migrations")]
-async fn test_list_helper_pagination(pool: Pool<Postgres>) {
+async fn test_trial_list_helper_pagination(pool: Pool<Postgres>) {
     let (client, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
 
     let (banned, unbanned) = create_players(&mut connection).await;
-    let user = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
+    let user = pointercrate_test::user::system_user_with_perms(TRIAL_LIST_HELPER, &mut connection).await;
 
     let json: Vec<Player> = client
         .get("/api/v1/players/")
@@ -73,7 +74,7 @@ async fn test_list_helper_pagination(pool: Pool<Postgres>) {
 async fn test_patch_player_nationality(pool: Pool<Postgres>) {
     let (client, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
     let player = DatabasePlayer::by_name_or_create("stardust1971", &mut connection).await.unwrap();
-    let user = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let user = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
 
     // Try to set subdivision when no nation is set. Should fail.
     let result: serde_json::Value = client
@@ -225,7 +226,7 @@ async fn test_me(pool: Pool<Postgres>) {
 #[sqlx::test(migrations = "../migrations")]
 async fn test_players_pagination(pool: Pool<Postgres>) {
     let (client, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
-    let moderator = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let moderator = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
 
     // create players
     let _ = DatabasePlayer::by_name_or_create("stardust19701", &mut connection).await.unwrap(); // no nationality, no subdivision
@@ -340,7 +341,7 @@ async fn test_players_pagination(pool: Pool<Postgres>) {
 #[sqlx::test(migrations = "../migrations")]
 async fn test_player_merge(pool: Pool<Postgres>) {
     let (client, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
-    let moderator = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let moderator = pointercrate_test::user::system_user_with_perms(LIST_HELPER, &mut connection).await;
 
     /*
      * We're creating two players with approved records on the same demon (but different progress) and then rename them to have the same name

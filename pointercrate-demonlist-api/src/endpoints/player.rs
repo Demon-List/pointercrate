@@ -9,12 +9,9 @@ use pointercrate_core_api::{
 };
 use pointercrate_core_macros::localized;
 use pointercrate_demonlist::{
-    error::DemonlistError,
-    player::{
-        claim::{ListedClaim, PatchPlayerClaim, PlayerClaim, PlayerClaimPagination},
-        DatabasePlayer, FullPlayer, PatchPlayer, Player, PlayerPagination, RankedPlayer, RankingPagination,
-    },
-    LIST_HELPER, LIST_MODERATOR,
+    LIST_HELPER, TRIAL_LIST_HELPER, error::DemonlistError, player::{
+        DatabasePlayer, FullPlayer, PatchPlayer, Player, PlayerPagination, RankedPlayer, RankingPagination, claim::{ListedClaim, PatchPlayerClaim, PlayerClaim, PlayerClaimPagination},
+    }, 
 };
 #[cfg(feature = "player_channels")]
 use pointercrate_demonlist::player::channel::{patch::PatchPlayerChannels, post::PostPlayerChannel, PlayerChannels};
@@ -30,7 +27,7 @@ pub async fn paginate(
     let mut pagination = query.0;
 
     if let Some(auth) = auth {
-        if !auth.has_permission(LIST_HELPER) {
+        if !auth.has_permission(TRIAL_LIST_HELPER) {
             pagination.banned = Some(false);
         }
     } else {
@@ -85,7 +82,7 @@ pub async fn get(player_id: i32, pool: &State<PointercratePool>) -> Result<Tagge
 pub async fn patch(
     player_id: i32, mut auth: Auth<ApiToken>, precondition: Precondition, patch: Json<PatchPlayer>,
 ) -> Result<Tagged<FullPlayer>> {
-    auth.require_permission(LIST_MODERATOR)?;
+    auth.require_permission(LIST_HELPER)?;
     let player = Player::by_id(player_id, &mut auth.connection)
         .await?
         .upgrade(&mut auth.connection)

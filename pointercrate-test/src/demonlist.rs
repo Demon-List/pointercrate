@@ -3,6 +3,7 @@ use pointercrate_core::etag::Taggable;
 use pointercrate_core::localization::LocalesLoader;
 use pointercrate_core::{permission::PermissionsManager, pool::PointercratePool};
 use pointercrate_core_api::preferences::PreferenceManager;
+use pointercrate_demonlist::TRIAL_LIST_HELPER;
 use pointercrate_demonlist::demon::FullDemon;
 use pointercrate_demonlist::{
     player::{claim::PlayerClaim, FullPlayer},
@@ -21,10 +22,11 @@ pub async fn setup_rocket(pool: Pool<Postgres>) -> (TestClient, PoolConnection<P
 
     let mut connection = pool.acquire().await.unwrap();
 
-    let permissions = PermissionsManager::new(vec![LIST_HELPER, LIST_MODERATOR, LIST_ADMINISTRATOR])
+    let permissions = PermissionsManager::new(vec![TRIAL_LIST_HELPER, LIST_MODERATOR, LIST_ADMINISTRATOR, LIST_HELPER])
         .assigns(LIST_ADMINISTRATOR, LIST_MODERATOR)
         .implies(LIST_ADMINISTRATOR, LIST_MODERATOR)
-        .implies(LIST_MODERATOR, LIST_HELPER);
+        .implies(LIST_MODERATOR, LIST_HELPER)
+        .implies(LIST_HELPER, TRIAL_LIST_HELPER);
 
     LocalesLoader::empty();
 

@@ -13,15 +13,9 @@ use pointercrate_core_macros::localized;
 #[cfg(feature = "player_channels")]
 use pointercrate_demonlist::player::channel::PlayerChannels;
 use pointercrate_demonlist::{
-    error::DemonlistError,
-    player::claim::PlayerClaim,
-    record::{
-        audit::RecordModificationData,
-        note::{notes_on, NewNote, Note, PatchNote},
-        submission_count, FullRecord, MinimalRecordPD, PatchRecord, RecordPagination, RecordStatus, Submission,
-    },
-    submitter::Submitter,
-    LIST_ADMINISTRATOR, LIST_HELPER, LIST_MODERATOR,
+    LIST_ADMINISTRATOR, LIST_HELPER, TRIAL_LIST_HELPER, error::DemonlistError, player::claim::PlayerClaim, record::{
+        FullRecord, MinimalRecordPD, PatchRecord, RecordPagination, RecordStatus, Submission, audit::RecordModificationData, note::{NewNote, Note, PatchNote, notes_on}, submission_count,
+    }, submitter::Submitter, 
 };
 use pointercrate_user::auth::ApiToken;
 use pointercrate_user_api::auth::Auth;
@@ -32,7 +26,7 @@ use std::net::IpAddr;
 /// Pagination endpoint for records in case authentication is provided
 ///
 /// Subject to the following constraints
-/// + Only users with `LIST_MODERATOR` permissions can filter by submitter.
+/// + Only users with `LIST_HELPER` permissions can filter by submitter.
 /// + Only users with `LIST_HELPER` permissions can filter by record status. For all other users,
 /// the `status` property defaults to `APPROVED` (although explicitly setting the status to
 /// `APPROVED` is allowed, UNLESS we also filter by player and the player we filter by match a
@@ -44,16 +38,16 @@ pub async fn paginate(mut auth: Auth<ApiToken>, query: Query<RecordPagination>) 
     let mut pagination = query.0;
 
     if pagination.submitter.is_some() {
-        auth.require_permission(LIST_MODERATOR)?;
+        auth.require_permission(LIST_HELPER)?;
     }
 
     let claim = PlayerClaim::by_user(auth.user.user().id, &mut auth.connection)
         .await?
         .filter(|c| c.verified);
 
-    if (claim.is_none() || claim.map(|c| c.player.id) != pagination.player) && !auth.has_permission(LIST_HELPER) {
+    if (claim.is_none() || claim.map(|c| c.player.id) != pagination.player) && !auth.has_permission(TRIAL_LIST_HELPER) {
         if pagination.status.is_some() && pagination.status != Some(RecordStatus::Approved) {
-            return Err(CoreError::MissingPermissions { required: LIST_HELPER }.into());
+            return Err(CoreError::MissingPermissions { required: TRIAL_LIST_HELPER }.into());
         }
 
         pagination.status = Some(RecordStatus::Approved);
@@ -92,13 +86,13 @@ pub async fn submit(
     let submission = submission.0;
     let status_is_submitted = submission.status() == RecordStatus::Submitted;
     let (is_team_member, user_id) = match auth {
-        Some(ref auth) => (auth.has_permission(LIST_HELPER), Some(auth.user.user().id)),
+        Some(ref auth) => (auth.has_permission(TRIAL_LIST_HELPER), Some(auth.user.user().id)),
         None => (false, None),
     };
 
     if !status_is_submitted || !submission.has_video() {
         match auth {
-            Some(ref auth) => auth.require_permission(LIST_HELPER)?,
+            Some(ref auth) => auth.require_permission(TRIAL_LIST_HELPER)?,
             None => return Err(CoreError::Unauthorized.into()),
         }
     }
@@ -184,7 +178,7 @@ pub async fn submit(
 #[localized]
 #[rocket::get("/<record_id>/")]
 pub async fn get(record_id: i32, auth: Option<Auth<ApiToken>>, pool: &State<PointercratePool>) -> Result<Tagged<FullRecord>> {
-    let is_helper = auth.as_ref().is_some_and(|auth| auth.has_permission(LIST_HELPER));
+    let is_helper = auth.as_ref().is_some_and(|auth| auth.has_permission(TRIAL_LIST_HELPER));
 
     let mut connection = match auth {
         Some(auth) => auth.connection,
@@ -227,9 +221,9 @@ pub async fn patch(
     let record = FullRecord::by_id(record_id, &mut auth.connection).await?;
 
     if record.demon.position > pointercrate_demonlist::config::extended_list_size() + 10 {
-        auth.require_permission(LIST_MODERATOR)?;
-    } else {
         auth.require_permission(LIST_HELPER)?;
+    } else {
+        auth.require_permission(TRIAL_LIST_HELPER)?;
     }
 
     let record = record
@@ -259,9 +253,9 @@ pub async fn delete(record_id: i32, mut auth: Auth<ApiToken>, precondition: Prec
     let record = FullRecord::by_id(record_id, &mut auth.connection).await?;
 
     if record.status == RecordStatus::Submitted && !record.was_modified(&mut auth.connection).await? {
-        auth.require_permission(LIST_HELPER)?;
+        auth.require_permission(TRIAL_LIST_HELPER)?;
     } else {
-        auth.require_permission(LIST_MODERATOR)?;
+        auth.require_permission(LIST_HELPER)?;
     }
 
     precondition.require_etag_match(&record)?;
@@ -287,7 +281,7 @@ pub async fn get_notes(record_id: i32, mut auth: Auth<ApiToken>) -> Result<Respo
         })?
         .player;
 
-    let notes = if auth.has_permission(LIST_HELPER) {
+    let notes = if auth.has_permission(TRIAL_LIST_HELPER) {
         notes_on(record_id, false, &mut auth.connection).await?
     } else {
         match PlayerClaim::get(auth.user.user().id, record_holder_id, &mut auth.connection).await {
@@ -303,7 +297,7 @@ pub async fn get_notes(record_id: i32, mut auth: Auth<ApiToken>) -> Result<Respo
 #[localized]
 #[rocket::post("/<record_id>/notes/", data = "<data>")]
 pub async fn add_note(record_id: i32, mut auth: Auth<ApiToken>, data: Json<NewNote>) -> Result<Response2<Tagged<Note>>> {
-    auth.require_permission(LIST_HELPER)?;
+    auth.require_permission(TRIAL_LIST_HELPER)?;
 
     let record = FullRecord::by_id(record_id, &mut auth.connection).await?;
 
@@ -328,7 +322,7 @@ pub async fn patch_note(record_id: i32, note_id: i32, mut auth: Auth<ApiToken>, 
     if note.author.as_ref() != Some(&auth.user.user().name) {
         auth.require_permission(LIST_ADMINISTRATOR)?;
     } else {
-        auth.require_permission(LIST_HELPER)?;
+        auth.require_permission(TRIAL_LIST_HELPER)?;
     }
 
     let note = note.apply_patch(patch.0, &mut auth.connection).await?;
@@ -346,7 +340,7 @@ pub async fn delete_note(record_id: i32, note_id: i32, mut auth: Auth<ApiToken>)
     if note.author.as_ref() != Some(&auth.user.user().name) {
         auth.require_permission(LIST_ADMINISTRATOR)?;
     } else {
-        auth.require_permission(LIST_HELPER)?;
+        auth.require_permission(TRIAL_LIST_HELPER)?;
     }
 
     note.delete(&mut auth.connection).await?;

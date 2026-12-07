@@ -11,14 +11,9 @@ use pointercrate_core_macros::localized;
 #[cfg(feature = "player_channels")]
 use pointercrate_demonlist::player::channel::PlayerChannels;
 use pointercrate_demonlist::{
-    creator::{Creator, PostCreator},
-    demon::{
-        audit::{DemonModificationData, MovementLogEntry},
-        Demon, DemonIdPagination, DemonPositionPagination, FullDemon, PatchDemon, PostDemon,
-    },
-    error::DemonlistError,
-    player::DatabasePlayer,
-    LIST_ADMINISTRATOR, LIST_MODERATOR,
+    LIST_ADMINISTRATOR, LIST_HELPER, creator::{Creator, PostCreator}, demon::{
+        Demon, DemonIdPagination, DemonPositionPagination, FullDemon, PatchDemon, PostDemon, audit::{DemonModificationData, MovementLogEntry},
+    }, error::DemonlistError, player::DatabasePlayer,
 };
 use pointercrate_user::auth::ApiToken;
 use pointercrate_user_api::auth::Auth;
@@ -75,7 +70,7 @@ pub async fn movement_log(list: ClientList, demon_id: i32, pool: &State<Pointerc
 pub async fn post(
     mut auth: Auth<ApiToken>, data: Json<PostDemon>, ratelimits: &State<DemonlistRatelimits>, pool: &State<PointercratePool>,
 ) -> Result<Response2<Tagged<FullDemon>>> {
-    auth.require_permission(LIST_MODERATOR)?;
+    auth.require_permission(LIST_HELPER)?;
 
     ratelimits.add_demon()?;
 
@@ -104,7 +99,7 @@ pub async fn post(
 pub async fn patch(
     demon_id: i32, mut auth: Auth<ApiToken>, precondition: Precondition, patch: Json<PatchDemon>, pool: &State<PointercratePool>,
 ) -> Result<Tagged<FullDemon>> {
-    auth.require_permission(LIST_MODERATOR)?;
+    auth.require_permission(LIST_HELPER)?;
 
     let demon = FullDemon::by_id(demon_id, &mut auth.connection)
         .await?
@@ -129,7 +124,7 @@ pub async fn patch(
 #[localized]
 #[rocket::post("/<demon_id>/creators/", data = "<creator>")]
 pub async fn post_creator(demon_id: i32, mut auth: Auth<ApiToken>, creator: Json<PostCreator>) -> Result<Response2<Json<()>>> {
-    auth.require_permission(LIST_MODERATOR)?;
+    auth.require_permission(LIST_HELPER)?;
 
     let demon = Demon::by_id(demon_id, &mut auth.connection).await?;
     let player = DatabasePlayer::by_name_or_create(&creator.creator, &mut auth.connection).await?;
@@ -147,7 +142,7 @@ pub async fn post_creator(demon_id: i32, mut auth: Auth<ApiToken>, creator: Json
 #[localized]
 #[rocket::delete("/<demon_id>/creators/<player_id>/")]
 pub async fn delete_creator(demon_id: i32, player_id: i32, mut auth: Auth<ApiToken>) -> Result<Status> {
-    auth.require_permission(LIST_MODERATOR)?;
+    auth.require_permission(LIST_HELPER)?;
 
     let demon = Demon::by_id(demon_id, &mut auth.connection).await?;
     let player = DatabasePlayer::by_id(player_id, &mut auth.connection).await?;
