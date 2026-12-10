@@ -1,11 +1,12 @@
 use crate::{
     demon::MinimalDemon,
     error::{DemonlistError, Result},
+    list::List,
     player::{claim::PlayerClaim, DatabasePlayer},
     record::{FullRecord, RecordStatus},
     submitter::Submitter,
 };
-use chrono::{TimeZone, Utc};
+use chrono::{Duration, TimeZone, Utc};
 use derive_more::Display;
 use log::debug;
 use serde::Deserialize;
@@ -96,9 +97,23 @@ impl NormalizedSubmission {
             return Err(DemonlistError::PlayerBanned);
         }
 
-        // Cannot submit records for the legacy list (it is possible to directly add them for list mods)
-        if self.demon.is_all_legacy() && self.status == RecordStatus::Submitted {
-            return Err(DemonlistError::SubmitLegacy);
+        // Cannot submit records for the legacy list after the demon's grace period expires
+        // (it is possible to directly add them for list mods)
+        if self.status == RecordStatus::Submitted && self.demon.is_all_legacy() {
+            // the last time this demon was moved out of the extended list
+            let last_movement = sqlx::query_scalar!(
+                r#"SELECT time FROM demon_modifications WHERE id = $1 AND (CASE WHEN $3 THEN rated_position ELSE position END) BETWEEN 1 AND $2 ORDER BY time DESC LIMIT 1"#,
+                self.demon.id,
+                crate::config::extended_list_size(),
+                self.demon.is_legacy_on(&List::Demonlist)
+            )
+            .fetch_optional(&mut *connection)
+            .await?;
+
+            let grace_period = Duration::weeks(2); // legacy submission grace period
+            if !last_movement.is_some_and(|time| Utc::now().naive_utc() - grace_period < time) {
+                return Err(DemonlistError::SubmitLegacy);
+            }
         }
 
         // Can only submit 100% records for the extended list (it is possible to directly add them for list
