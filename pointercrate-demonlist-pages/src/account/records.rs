@@ -9,7 +9,7 @@ use pointercrate_core_pages::{
     util::{dropdown, paginator},
 };
 use pointercrate_demonlist::{
-    demon::{current_list, Demon},
+    demon::{current_list, current_submittable_list, Demon},
     list::List,
     LIST_HELPER,
 };
@@ -59,9 +59,11 @@ impl AccountPageTab for RecordsPage {
             },
         };
 
+        let submittable_demons = current_submittable_list(&List::RatedPlus, connection).await.unwrap();
+
         html! {
             div.left {
-                (RecordSubmitter::new(&List::RatedPlus, false, &demons[..]))
+                (RecordSubmitter::new(false, &submittable_demons[..]))
                 (record_manager(&demons[..]))
                 (note_adder())
                 div.panel.fade #record-notes-container style = "display:none" {

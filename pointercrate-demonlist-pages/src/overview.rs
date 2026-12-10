@@ -22,6 +22,7 @@ pub struct OverviewPage {
     pub team: Team,
     pub list: List,
     pub demonlist: Vec<Demon>,
+    pub submittable_demons: Vec<Demon>,
     pub time_machine: Tardis,
     pub submitter_initially_visible: bool,
     pub claimed_player: Option<FullPlayer>,
@@ -100,7 +101,7 @@ impl OverviewPage {
             div.flex.m-center.container {
                 main.left {
                     (self.time_machine)
-                    (RecordSubmitter::new(&self.list, self.submitter_initially_visible, &self.demonlist))
+                    (RecordSubmitter::new(self.submitter_initially_visible, &self.submittable_demons))
 
                     @match &self.time_machine {
                         Tardis::Activated { demons, ..} => {

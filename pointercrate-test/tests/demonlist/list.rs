@@ -1118,15 +1118,15 @@ async fn setup_demon_moved_to_legacy(
 
     add_demons("Bloodbath", 1..=extended - 1, fillers_rated, verifier.id, connection).await;
     let target = add_demon("Target", extended, 50, verifier.id, verifier.id, fillers_rated, connection).await;
-    add_demon("Bloodlust", extended + 1, 50, verifier.id, verifier.id, true, connection).await;
+    let pusher = add_demon("Bloodlust", extended + 1, 50, verifier.id, verifier.id, true, connection).await;
     recompute_rated_positions(connection).await.unwrap();
 
     let full: FullDemon = clnt
-        .get(format!("/api/v2/demons/{}/", target))
+        .get(format!("/api/v2/demons/{}/", pusher))
         .expect_status(Status::Ok)
         .get_success_result()
         .await;
-    clnt.patch(format!("/api/v2/demons/{}/", target), &serde_json::json!({"position": extended + 1}))
+    clnt.patch(format!("/api/v2/demons/{}/", pusher), &serde_json::json!({"position": 1}))
         .authorize_as(helper)
         .header("If-Match", full.etag_string())
         .expect_status(Status::Ok)
@@ -1198,6 +1198,37 @@ async fn test_ratedplus_grace_period_active(pool: Pool<Postgres>) {
 
     let body = submit_as(&clnt, &helper, target, 100, Status::Ok).await;
     assert_eq!(body["data"]["progress"].as_i64(), Some(100), "expected the record to be created, got {}", body);
+}
+
+#[sqlx::test(migrations = "../migrations")]
+async fn test_grace_period_not_applied_when_moved_directly(pool: Pool<Postgres>) {
+    use pointercrate_demonlist::config;
+
+    let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
+
+    let helper = pointercrate_test::user::system_user_with_perms(LIST_MODERATOR, &mut connection).await;
+    let verifier = DatabasePlayer::by_name_or_create("stardust1971", &mut connection).await.unwrap();
+    let extended = config::extended_list_size();
+
+    add_demons("Bloodbath", 1..=extended - 1, true, verifier.id, &mut connection).await;
+    let target = add_demon("Target", extended, 50, verifier.id, verifier.id, true, &mut connection).await;
+    add_demon("Bloodlust", extended + 1, 50, verifier.id, verifier.id, true, &mut connection).await;
+    recompute_rated_positions(&mut connection).await.unwrap();
+
+    let full: FullDemon = clnt
+        .get(format!("/api/v2/demons/{}/", target))
+        .expect_status(Status::Ok)
+        .get_success_result()
+        .await;
+    clnt.patch(format!("/api/v2/demons/{}/", target), &serde_json::json!({"position": extended + 1}))
+        .authorize_as(&helper)
+        .header("If-Match", full.etag_string())
+        .expect_status(Status::Ok)
+        .execute()
+        .await;
+
+    let body = submit_as(&clnt, &helper, target, 100, Status::UnprocessableEntity).await;
+    assert_eq!(body["code"].as_i64(), Some(42219), "expected SubmitLegacy, got {}", body);
 }
 
 async fn movement_log_for(clnt: &TestClient, list: &str, demon_id: i32) -> Vec<serde_json::Value> {

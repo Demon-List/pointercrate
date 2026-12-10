@@ -11,7 +11,7 @@ use pointercrate_core_api::{
 };
 use pointercrate_demonlist::player::{FullPlayer, Player};
 use pointercrate_demonlist::{
-    demon::{audit::audit_log_for_demon, current_list, list_at, FullDemon, MinimalDemon},
+    demon::{audit::audit_log_for_demon, current_list, current_submittable_list, list_at, FullDemon, MinimalDemon},
     error::DemonlistError,
     nationality::Nationality,
     LIST_ADMINISTRATOR, LIST_HELPER, LIST_MODERATOR,
@@ -74,6 +74,7 @@ pub async fn overview(
             },
             list: list.0,
             demonlist,
+            submittable_demons: current_submittable_list(&list.0, &mut connection).await?,
             time_machine: tardis,
             submitter_initially_visible: submitter.unwrap_or(false),
             claimed_player: match auth {
@@ -162,6 +163,7 @@ pub async fn demon_page(
                 helpers: User::by_permission(LIST_HELPER, &mut connection).await?,
             },
             demonlist: current_list(&list.0, &mut connection).await?,
+            submittable_demons: current_submittable_list(&list.0, &mut connection).await?,
             list: list.0,
             movements: modifications,
             integration: gd.load_level_for_demon(&full_demon.demon, &mut connection).await,

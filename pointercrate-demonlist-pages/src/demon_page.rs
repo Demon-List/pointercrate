@@ -29,6 +29,7 @@ pub struct DemonPage {
     pub team: Team,
     pub list: List,
     pub demonlist: Vec<Demon>,
+    pub submittable_demons: Vec<Demon>,
     pub data: FullDemon,
     pub movements: Vec<DemonMovement>,
     pub integration: Option<IntegrationLevel>,
@@ -155,7 +156,7 @@ impl DemonPage {
 
             div.flex.m-center.container {
                 main.left {
-                    (RecordSubmitter::new(&self.list, false, &self.demonlist))
+                    (RecordSubmitter::new(false, &self.submittable_demons))
                     (self.demon_panel())
                     div.panel.fade.js-scroll-anim.js-collapse data-anim = "fade" {
                         h2.underlined.pad {

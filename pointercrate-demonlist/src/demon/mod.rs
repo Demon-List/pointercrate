@@ -1,5 +1,5 @@
 pub use self::{
-    get::{current_list, list_at, published_by, verified_by},
+    get::{current_list, current_submittable_list, list_at, published_by, verified_by},
     paginate::{DemonIdPagination, DemonPositionPagination},
     patch::PatchDemon,
     post::PostDemon,
@@ -10,6 +10,7 @@ use crate::{
     player::DatabasePlayer,
     record::MinimalRecordP,
 };
+use chrono::{Duration, Utc};
 use derive_more::Display;
 use log::info;
 use pointercrate_core::etag::Taggable;
@@ -145,6 +146,29 @@ impl MinimalDemon {
             List::Demonlist => self.rated_position.is_some_and(|p| p > crate::config::extended_list_size()),
             List::RatedPlus => self.position > crate::config::extended_list_size(),
         }
+    }
+
+    pub async fn is_submittable(&self, connection: &mut PgConnection) -> Result<bool> {
+        Ok(!self.is_all_legacy() || self.in_legacy_grace_period(connection).await?)
+    }
+
+    pub async fn in_legacy_grace_period(&self, connection: &mut PgConnection) -> Result<bool> {
+        let last_movement = sqlx::query_scalar!(
+            r#"
+            SELECT time FROM (
+                SELECT time FROM demon_modifications WHERE id = $1 AND (CASE WHEN $3 THEN rated_position ELSE position END) BETWEEN 1 AND $2
+                ORDER BY time DESC LIMIT 1
+            ) m WHERE NOT EXISTS (SELECT 1 FROM demon_modifications WHERE id = $1 AND time = m.time AND position = -1)
+            "#, // if the position is -1, it was moved to legacy instead of being pushed off => not eligible for grace period
+            self.id,
+            crate::config::extended_list_size(),
+            self.is_legacy_on(&List::Demonlist)
+        )
+        .fetch_optional(connection)
+        .await?;
+
+        let grace_period = Duration::weeks(2); // legacy submission grace period
+        Ok(last_movement.is_some_and(|time| Utc::now().naive_utc() - grace_period < time))
     }
 }
 
