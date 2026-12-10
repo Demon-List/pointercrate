@@ -129,14 +129,22 @@ impl MinimalDemon {
         }
     }
 
-    /// Returns whether this demon is on the main list for all the lists it's on
+    /// Returns whether this demon is on the main list for any the lists it's on
     pub fn is_any_main(&self) -> bool {
         self.position <= crate::config::list_size() || self.rated_position.is_some_and(|p| p <= crate::config::list_size())
     }
 
     /// Returns whether this demon is on the legacy list for all the lists it's on
     pub fn is_all_legacy(&self) -> bool {
-        self.position > crate::config::extended_list_size() && self.rated_position.map_or(true, |p| p > crate::config::extended_list_size())
+        self.is_legacy_on(&List::RatedPlus) && (self.rated_position.is_none() || self.is_legacy_on(&List::Demonlist))
+    }
+
+    /// Returns whether this demon is legacy on the given list
+    pub fn is_legacy_on(&self, list: &List) -> bool {
+        match list {
+            List::Demonlist => self.rated_position.is_some_and(|p| p > crate::config::extended_list_size()),
+            List::RatedPlus => self.position > crate::config::extended_list_size(),
+        }
     }
 }
 
