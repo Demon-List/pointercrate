@@ -209,16 +209,13 @@ pub async fn current_list(list: &List, connection: &mut PgConnection) -> Result<
 pub async fn current_submittable_list(list: &List, connection: &mut PgConnection) -> Result<Vec<Demon>> {
     let grace_period_ids = sqlx::query_scalar!(
         r#"
-        SELECT id AS "id!" FROM (
-            SELECT DISTINCT ON (m.id) m.id, m.time FROM demon_modifications m
-            INNER JOIN demons d ON d.id = m.id
-            WHERE m.time > $2 AND (CASE WHEN d.rated_position IS NOT NULL THEN m.rated_position ELSE m.position END) BETWEEN 1 AND $1
-            ORDER BY m.id, m.time DESC
-        ) last_movement WHERE NOT EXISTS (SELECT 1 FROM demon_modifications WHERE id = last_movement.id AND time = last_movement.time AND position = -1)
+        SELECT DISTINCT m.id AS "id!" FROM demon_modifications m
+        INNER JOIN demons d ON d.id = m.id
+        WHERE m.time > $2 AND (CASE WHEN d.rated_position IS NOT NULL THEN m.rated_position ELSE m.position END) BETWEEN 1 AND $1
         "#,
         crate::config::extended_list_size(),
         Utc::now().naive_utc() - Duration::weeks(2)
-    ) // level with -1 position logged when it fell to legacy means it was moved => it was not eligible for grace period
+    )
     .fetch_all(&mut *connection)
     .await?;
 

@@ -20,7 +20,15 @@ pub fn demon_dropdown<'a>(dropdown_id: &str, demons: impl Iterator<Item = &'a De
                ul {
                     // we dont know what list it is, but we know it's 1-150 (so enumerate)
                     @for (i, demon) in demons.enumerate() {
-                        li.white.hover data-value = (demon.base.id) data-display = (demon.base.name) {b{"#"(i + 1) " - " (demon.base.name)} br; { (trp!("demon-listed.publisher", "publisher" = demon.publisher.name)) }}
+                        li.white.hover data-value = (demon.base.id) data-display = (demon.base.name) {
+                            b {
+                                @if i < crate::config::extended_list_size() as usize {
+                                        "#"(i + 1) " - "
+                                }
+                                (demon.base.name)
+                            }
+                            br;
+                            { (trp!("demon-listed.publisher", "publisher" = demon.publisher.name)) }}
                     }
                 }
             }

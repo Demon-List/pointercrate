@@ -1201,7 +1201,7 @@ async fn test_ratedplus_grace_period_active(pool: Pool<Postgres>) {
 }
 
 #[sqlx::test(migrations = "../migrations")]
-async fn test_grace_period_not_applied_when_moved_directly(pool: Pool<Postgres>) {
+async fn test_grace_period_applied_when_moved_directly(pool: Pool<Postgres>) {
     use pointercrate_demonlist::config;
 
     let (clnt, mut connection) = pointercrate_test::demonlist::setup_rocket(pool).await;
@@ -1227,8 +1227,8 @@ async fn test_grace_period_not_applied_when_moved_directly(pool: Pool<Postgres>)
         .execute()
         .await;
 
-    let body = submit_as(&clnt, &helper, target, 100, Status::UnprocessableEntity).await;
-    assert_eq!(body["code"].as_i64(), Some(42219), "expected SubmitLegacy, got {}", body);
+    let body = submit_as(&clnt, &helper, target, 100, Status::Ok).await;
+    assert_eq!(body["data"]["progress"].as_i64(), Some(100), "expected the record to be created, got {}", body);
 }
 
 async fn movement_log_for(clnt: &TestClient, list: &str, demon_id: i32) -> Vec<serde_json::Value> {
