@@ -7,6 +7,7 @@ user-permissions = Permissions:
     .moderator = Moderator
     .administrator = Administrator
 
+    .trial-list-helper = Trial List Helper
     .list-helper = List Helper
     .list-moderator = List Moderator
     .list-administrator = List Administrator

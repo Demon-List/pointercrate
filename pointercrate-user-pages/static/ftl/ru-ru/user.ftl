@@ -7,6 +7,7 @@ user-permissions = Полномочия:
     .moderator = Модератор
     .administrator = Администратор
 
+    .trial-list-helper = Trial List Helper
     .list-helper = Помощник листа
     .list-moderator = Модератор листа
     .list-administrator = Администратор листа

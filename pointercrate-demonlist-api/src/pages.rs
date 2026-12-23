@@ -9,7 +9,6 @@ use pointercrate_core_api::{
     error::Result,
     response::{Page, Response2},
 };
-use pointercrate_demonlist::player::{FullPlayer, Player};
 use pointercrate_demonlist::{
     demon::{audit::audit_log_for_demon, current_list, list_at, FullDemon, MinimalDemon},
     error::DemonlistError,
@@ -17,6 +16,10 @@ use pointercrate_demonlist::{
     LIST_ADMINISTRATOR, LIST_HELPER, LIST_MODERATOR,
 };
 use pointercrate_demonlist::{list::List, player::claim::PlayerClaim};
+use pointercrate_demonlist::{
+    player::{FullPlayer, Player},
+    TRIAL_LIST_HELPER,
+};
 use pointercrate_demonlist_pages::{
     components::{team::Team, time_machine::Tardis},
     demon_page::{DemonMovement, DemonPage},
@@ -64,13 +67,16 @@ pub async fn overview(
         tardis.activate(list.0, destination, demons_then, true)
     }
 
+    let mut helpers = User::by_permission(LIST_HELPER, &mut connection).await?;
+    helpers.extend(User::by_permission(TRIAL_LIST_HELPER, &mut connection).await?);
+
     Ok(Page::new(list::inject_list_context(
         &list.0,
         OverviewPage {
             team: Team {
                 admins: User::by_permission(LIST_ADMINISTRATOR, &mut connection).await?,
                 moderators: User::by_permission(LIST_MODERATOR, &mut connection).await?,
-                helpers: User::by_permission(LIST_HELPER, &mut connection).await?,
+                helpers,
             },
             list: list.0,
             demonlist,
@@ -203,7 +209,7 @@ pub async fn heatmap_css(list: ClientList, pool: &State<PointercratePool>) -> Re
     let mut nation_scores = HashMap::new();
     let mut nations_stream = sqlx::query!(
         r#"SELECT iso_country_code, CASE WHEN $1 THEN score ELSE ratedplus_score END as score
-        FROM nationalities 
+        FROM nationalities
         WHERE CASE WHEN $1 THEN score ELSE ratedplus_score END > 0.0"#,
         list.0 == List::Demonlist
     )
@@ -228,8 +234,8 @@ pub async fn heatmap_css(list: ClientList, pool: &State<PointercratePool>) -> Re
     drop(nations_stream);
 
     let mut subdivisions_stream = sqlx::query!(
-        r#"SELECT nation, iso_code, CASE WHEN $1 THEN score ELSE ratedplus_score END as score 
-        FROM subdivisions 
+        r#"SELECT nation, iso_code, CASE WHEN $1 THEN score ELSE ratedplus_score END as score
+        FROM subdivisions
         WHERE CASE WHEN $1 THEN score ELSE ratedplus_score END > 0.0"#,
         list.0 == List::Demonlist,
     )

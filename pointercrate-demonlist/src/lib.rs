@@ -13,7 +13,7 @@ pub mod record;
 pub mod submitter;
 mod video;
 
-pub const TRIAL_LIST_HELPER: Permission = Permission::new("user-permissions.trial-list-helper", 0x1);
+pub const TRIAL_LIST_HELPER: Permission = Permission::new("user-permissions.trial-listhelper", 0x1);
 pub const LIST_HELPER: Permission = Permission::new("user-permissions.list-helper", 0x2);
 pub const LIST_MODERATOR: Permission = Permission::new("user-permissions.list-moderator", 0x4);
 pub const LIST_ADMINISTRATOR: Permission = Permission::new("user-permissions.list-administrator", 0x8);
