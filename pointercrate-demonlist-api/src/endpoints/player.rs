@@ -1,4 +1,5 @@
 use crate::claims::AuthWithClaim;
+use chrono::{DateTime, Utc};
 use pointercrate_core::pool::PointercratePool;
 use pointercrate_core_api::{
     error::Result,
@@ -8,6 +9,8 @@ use pointercrate_core_api::{
     response::Response2,
 };
 use pointercrate_core_macros::localized;
+#[cfg(feature = "player_channels")]
+use pointercrate_demonlist::player::channel::{patch::PatchPlayerChannels, post::PostPlayerChannel, PlayerChannels};
 use pointercrate_demonlist::{
     error::DemonlistError,
     player::{
@@ -16,11 +19,10 @@ use pointercrate_demonlist::{
     },
     LIST_HELPER, LIST_MODERATOR,
 };
-#[cfg(feature = "player_channels")]
-use pointercrate_demonlist::player::channel::{patch::PatchPlayerChannels, post::PostPlayerChannel, PlayerChannels};
 use pointercrate_user::{auth::ApiToken, MODERATOR};
 use pointercrate_user_api::auth::Auth;
 use rocket::{http::Status, serde::json::Json, State};
+use serde::Deserialize;
 
 #[localized]
 #[rocket::get("/")]
@@ -70,14 +72,28 @@ pub async fn delete_me_claim(auth: AuthWithClaim<ApiToken, false>) -> Result<Sta
     Ok(Status::NoContent)
 }
 
+#[derive(Deserialize)]
+pub struct PlayerQuery {
+    time: Option<DateTime<Utc>>,
+}
+
 #[localized]
 #[rocket::get("/<player_id>/")]
-pub async fn get(player_id: i32, pool: &State<PointercratePool>) -> Result<Tagged<FullPlayer>> {
+pub async fn get(player_id: i32, query: Query<PlayerQuery>, pool: &State<PointercratePool>) -> Result<Tagged<FullPlayer>> {
     let mut connection = pool.connection().await?;
+    let mut player = Player::by_id(player_id, &mut connection).await?.upgrade(&mut connection).await?;
+    if (player.player.base.banned) {
+        return Err(DemonlistError::PlayerNotFound {
+            player_id: player.player.base.id,
+        }
+        .into());
+    }
 
-    Ok(Tagged(
-        Player::by_id(player_id, &mut connection).await?.upgrade(&mut connection).await?,
-    ))
+    if let Some(time) = query.0.time {
+        player.time_shift(&time, &mut connection).await?;
+    }
+
+    Ok(Tagged(player))
 }
 
 #[localized]
@@ -195,7 +211,9 @@ pub async fn get_player_channels(player_id: i32, mut auth: Auth<ApiToken>) -> Re
 #[cfg(feature = "player_channels")]
 #[localized]
 #[rocket::patch("/<player_id>/channels/", data = "<data>")]
-pub async fn patch_player_channel(player_id: i32, data: Json<PatchPlayerChannels>, mut auth: Auth<ApiToken>) -> Result<Json<PlayerChannels>> {
+pub async fn patch_player_channel(
+    player_id: i32, data: Json<PatchPlayerChannels>, mut auth: Auth<ApiToken>,
+) -> Result<Json<PlayerChannels>> {
     auth.require_permission(MODERATOR)?;
 
     PlayerChannels::set_player_channel_validity(player_id, &data.0, &mut auth.connection).await?;

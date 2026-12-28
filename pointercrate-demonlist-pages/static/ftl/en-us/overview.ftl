@@ -14,8 +14,13 @@ demon-info = published by { $publisher }
 ## Time machine
 time-machine = Time Machine
     .info = Enter the date you want to view the demonlist at below. For technical reasons, the earliest possible date is January 4th 2017. Note however that data before August 4th 2017 is only provided on a best-effort basis and not guaranteed to be 100% accurate. Particularly data from before April 4th 2017 contains significant errors!
+    .statsviewer-info = Enter the date you want to view the stats viewer at below. For technical reasons, the earliest possible date is August 4th 2017.
+
+    .statsviewer-panel-info = View the stats viewer as it was in the past
+    .statsviewer-open = Open the time machine!
 
     .destination-field = Destination:
+    .show-banned-field = Show hidden players
     .submit = Go!
 
     .destination-validator-valuemissing = Please specify a value
@@ -26,6 +31,7 @@ time-machine = Time Machine
     .active-position-none = Not currently on this list
 
     .active-info = You are currently looking at the demonlist how it was on
+    .active-statsviewer-info = You are currently looking at the stats viewer how it was on
     .return = Go to present
 
 ## Sidebar panels

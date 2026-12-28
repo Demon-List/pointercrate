@@ -3,6 +3,7 @@ use crate::{
     nationality::{Continent, Nationality, Subdivision},
     player::{DatabasePlayer, Player},
 };
+use chrono::{DateTime, Utc};
 use futures::StreamExt;
 use pointercrate_core::{
     first_and_last,
@@ -135,6 +136,12 @@ pub struct RankingPagination {
 
     #[serde(default, deserialize_with = "non_nullable")]
     name_contains: Option<String>,
+
+    #[serde(default, deserialize_with = "non_nullable")]
+    time: Option<DateTime<Utc>>,
+
+    #[serde(rename = "showBanned", default, deserialize_with = "non_nullable")]
+    show_banned: Option<bool>,
 }
 
 impl PaginationQuery for RankingPagination {
@@ -163,19 +170,24 @@ pub struct RankedPlayer {
 
 impl Paginatable<RankingPagination> for RankedPlayer {
     async fn first_and_last(connection: &mut PgConnection) -> Result<Option<(i32, i32)>, sqlx::Error> {
-        Ok(sqlx::query!("SELECT COUNT(*) FROM players WHERE NOT banned AND (score IS NOT NULL OR ratedplus_score IS NOT NULL)")
-            .fetch_one(connection)
-            .await?
-            .count
-            .map(|max| (1, max as i32)))
+        Ok(
+            sqlx::query!("SELECT COUNT(*) FROM players WHERE NOT banned AND (score IS NOT NULL OR ratedplus_score IS NOT NULL)")
+                .fetch_one(connection)
+                .await?
+                .count
+                .map(|max| (1, max as i32)),
+        )
     }
 
     async fn page(query: &RankingPagination, connection: &mut PgConnection) -> Result<(Vec<RankedPlayer>, PageContext), sqlx::Error> {
         let order = query.params.order();
 
-        let sql_query = match query.list.as_ref().unwrap_or(&List::default()) {
-            List::Demonlist => format!(include_str!("../../sql/paginate_rated_player_ranking.sql"), order),
-            List::RatedPlus => format!(include_str!("../../sql/paginate_player_ranking.sql"), order),
+        let sql_query = match query.time {
+            Some(_) => format!(include_str!("../../sql/paginate_historical_player_ranking.sql"), order),
+            None => match query.list.as_ref().unwrap_or(&List::default()) {
+                List::Demonlist => format!(include_str!("../../sql/paginate_rated_player_ranking.sql"), order),
+                List::RatedPlus => format!(include_str!("../../sql/paginate_player_ranking.sql"), order),
+            },
         };
 
         let mut stream = sqlx::query(&sql_query)
@@ -187,6 +199,9 @@ impl Paginatable<RankingPagination> for RankedPlayer {
             .bind(query.continent.as_ref().map(|c| c.to_sql()))
             .bind(&query.subdivision)
             .bind(query.params.limit + 1)
+            .bind(query.list.unwrap_or_default() == List::Demonlist)
+            .bind(query.time.map(|time| time.naive_utc()))
+            .bind(query.show_banned.unwrap_or(false))
             .fetch(connection);
 
         let mut players = Vec::new();
@@ -208,7 +223,7 @@ impl Paginatable<RankingPagination> for RankedPlayer {
                 base: DatabasePlayer {
                     id: row.get("id"),
                     name: row.get("name"),
-                    banned: false,
+                    banned: query.time.is_some() && row.get("banned"),
                 },
                 score: row.get("score"),
                 rank: row.get("rank"),

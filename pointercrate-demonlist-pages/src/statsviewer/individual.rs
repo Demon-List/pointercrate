@@ -39,9 +39,55 @@ impl IndividualStatsViewer {
             (super::world_map())
             div.flex.m-center.container {
                 main.left {
+                    section.panel.fade.closable #time-machine style="display:none" {
+                        span.plus.cross.hover {}
+                        form #time-machine-form novalidate = "" {
+                            div.underlined {
+                                h2 { (tr("time-machine")) }
+                            }
+                            p {
+                                (tr("time-machine.statsviewer-info"))
+                            }
+                            div.flex.col {
+                                span.form-input #time-machine-destination data-type = "datetime-local" {
+                                    h3 { (tr("time-machine.destination-field")) }
+                                    input name="time-machine-destination" type="datetime-local" min="2017-08-04T00:00" required;
+                                    p.error {}
+                                }
+
+                                div.cb-container.flex.no-stretch style="margin-bottom:10px; text-align: start;" {
+                                    i {(tr("time-machine.show-banned-field"))}
+                                    input #show-banned-checkbox type = "checkbox";
+                                    span.checkmark {}
+                                }
+                            }
+                            input.button.blue.hover type = "submit" style = "margin: 15px auto 0px;" value=(tr("time-machine.submit"));
+                        }
+                    }
+
+                    div.panel.fade.blue.flex.space #active-time-machine style="align-items: center; display: none;" {
+                        span style = "text-align: center"{
+                            (tr("time-machine.active-statsviewer-info"))
+                            br;
+                            b #active-time-machine-datetime {
+                                "67-67-67"
+                            }
+                        }
+                        a.white.button #active-time-machine-return style = "margin-left: 15px"{ b{ (tr("time-machine.return")) }}
+                    }
+
                     (stats_viewer_html(Some(&self.nationalities_in_use), super::standard_stats_viewer_rows(&self.list), false))
                 }
                 aside.right {
+                    section #submit.panel.fade.js-scroll-anim data-anim = "fade" {
+                        h3.underlined {
+                            (tr("time-machine"))
+                        }
+                        p { (tr("time-machine.statsviewer-panel-info")) }
+                        a.blue.hover.button.js-scroll data-destination = "time-machine" data-reveal = "true" {
+                            (tr("time-machine.statsviewer-open"))
+                        }
+                    }
                     (super::demon_sorting_panel())
                     (super::continent_panel())
                     (super::hide_subdivision_panel())

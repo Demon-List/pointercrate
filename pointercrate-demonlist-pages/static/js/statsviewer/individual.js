@@ -1,5 +1,11 @@
 import { tr } from "/static/core/js/modules/localization.js";
-import { displayError, Dropdown, get } from "/static/core/js/modules/form.js";
+import {
+  displayError,
+  Dropdown,
+  Form,
+  rangeUnderflow,
+  valueMissing,
+} from "/static/core/js/modules/form.js";
 import {
   getCountryFlag,
   populateSubdivisionDropdown,
@@ -25,9 +31,11 @@ class IndividualStatsViewer extends StatsViewer {
     var playerData = response.data.data;
 
     const rankKey = window.active_list == "demonlist" ? "rated_rank" : "rank";
-    const scoreKey = window.active_list == "demonlist" ? "rated_score" : "score";
+    const scoreKey =
+      window.active_list == "demonlist" ? "rated_score" : "score";
     // this doesn't need to be used in sorting operations because position and rated_position will always be in the same order (and position is non-nullable)
-    const demonPositionKey = window.active_list == "demonlist" ? "rated_position" : "position";
+    const demonPositionKey =
+      window.active_list == "demonlist" ? "rated_position" : "position";
 
     this._rank.innerText = playerData[rankKey] || "-";
     this._score.innerText = playerData[scoreKey]?.toFixed(2) ?? "-";
@@ -36,24 +44,33 @@ class IndividualStatsViewer extends StatsViewer {
 
     const selectedSort = this.demonSortingModeDropdown.selected;
 
-    let created = playerData.created.filter((demon) => demon[demonPositionKey] != null);
-    let published = playerData.published.filter((demon) => demon[demonPositionKey] != null);
-    let verified = playerData.verified.filter((demon) => demon[demonPositionKey] != null);
+    let created = playerData.created.filter(
+      (demon) => demon[demonPositionKey] != null,
+    );
+    let published = playerData.published.filter(
+      (demon) => demon[demonPositionKey] != null,
+    );
+    let verified = playerData.verified.filter(
+      (demon) => demon[demonPositionKey] != null,
+    );
 
     this.formatDemonsInto(
       this._created,
-      this.sortStatsViewerRow(selectedSort, created)
+      this.sortStatsViewerRow(selectedSort, created),
     );
     this.formatDemonsInto(
       this._published,
-      this.sortStatsViewerRow(selectedSort, published)
+      this.sortStatsViewerRow(selectedSort, published),
     );
     this.formatDemonsInto(
       this._verified,
-      this.sortStatsViewerRow(selectedSort, verified)
+      this.sortStatsViewerRow(selectedSort, verified),
     );
 
-    let beaten = playerData.records.filter((record) => record.progress === 100 && record.demon[demonPositionKey] != null);
+    let beaten = playerData.records.filter(
+      (record) =>
+        record.progress === 100 && record.demon[demonPositionKey] != null,
+    );
 
     beaten.sort((r1, r2) => r1.demon.name.localeCompare(r2.demon.name));
     this.formatRecordsInto(this._beaten, beaten);
@@ -61,15 +78,15 @@ class IndividualStatsViewer extends StatsViewer {
     beaten.sort((r1, r2) => r1.demon.position - r2.demon.position);
 
     let legacy = beaten.filter(
-      (record) => record.demon[demonPositionKey] > this.extended_list_size
+      (record) => record.demon[demonPositionKey] > this.extended_list_size,
     );
     let extended = beaten.filter(
       (record) =>
         record.demon[demonPositionKey] > this.list_size &&
-        record.demon[demonPositionKey] <= this.extended_list_size
+        record.demon[demonPositionKey] <= this.extended_list_size,
     );
     let main = beaten.filter(
-      (record) => record.demon[demonPositionKey] <= this.list_size
+      (record) => record.demon[demonPositionKey] <= this.list_size,
     );
 
     this.formatRecordsInto(this._main_beaten, main, true);
@@ -79,19 +96,16 @@ class IndividualStatsViewer extends StatsViewer {
     let verifiedExtended = verified.filter(
       (demon) =>
         demon[demonPositionKey] <= this.extended_list_size &&
-        demon[demonPositionKey] > this.list_size
+        demon[demonPositionKey] > this.list_size,
     ).length;
     let verifiedLegacy = verified.filter(
-      (demon) =>  demon[demonPositionKey] > this.extended_list_size
+      (demon) => demon[demonPositionKey] > this.extended_list_size,
     ).length;
 
     this.setCompletionNumber(
-      main.length +
-        verified.length -
-        verifiedExtended -
-        verifiedLegacy,
+      main.length + verified.length - verifiedExtended - verifiedLegacy,
       extended.length + verifiedExtended,
-      legacy.length + verifiedLegacy
+      legacy.length + verifiedLegacy,
     );
 
     let hardest = verified
@@ -104,34 +118,35 @@ class IndividualStatsViewer extends StatsViewer {
     this.setHardest(
       hardest.name === tr("demonlist", "statsviewer", "statsviewer.value-none")
         ? undefined
-        : hardest
+        : hardest,
     );
 
     let non100Records = playerData.records.filter(
-      (record) => record.progress !== 100 && record.demon[demonPositionKey] != null
+      (record) =>
+        record.progress !== 100 && record.demon[demonPositionKey] != null,
     );
 
     this.formatRecordsInto(
       this._progress,
-      this.sortStatsViewerRow(selectedSort, non100Records)
+      this.sortStatsViewerRow(selectedSort, non100Records),
     );
 
     this.demonSortingModeDropdown.addEventListener((selected) => {
       this.formatDemonsInto(
         this._created,
-        this.sortStatsViewerRow(selected, created)
+        this.sortStatsViewerRow(selected, created),
       );
       this.formatDemonsInto(
         this._published,
-        this.sortStatsViewerRow(selected, published)
+        this.sortStatsViewerRow(selected, published),
       );
       this.formatDemonsInto(
         this._verified,
-        this.sortStatsViewerRow(selected, verified)
+        this.sortStatsViewerRow(selected, verified),
       );
       this.formatRecordsInto(
         this._progress,
-        this.sortStatsViewerRow(selected, non100Records)
+        this.sortStatsViewerRow(selected, non100Records),
       );
     });
   }
@@ -139,7 +154,7 @@ class IndividualStatsViewer extends StatsViewer {
   formatDemonsInto(element, demons) {
     formatInto(
       element,
-      demons.map((demon) => this.formatDemon(demon))
+      demons.map((demon) => this.formatDemon(demon)),
     );
   }
 
@@ -150,11 +165,11 @@ class IndividualStatsViewer extends StatsViewer {
         let demon = this.formatDemon(record.demon, record.video, dontStyle);
         if (record.progress !== 100) {
           demon.appendChild(
-            document.createTextNode(" (" + record.progress + "%)")
+            document.createTextNode(" (" + record.progress + "%)"),
           );
         }
         return demon;
-      })
+      }),
     );
   }
   onSelect(selected) {
@@ -173,7 +188,7 @@ $(window).on("load", function () {
   map.showSubdivisions();
 
   let subdivisionCheckbox = document.getElementById(
-    "show-subdivisions-checkbox"
+    "show-subdivisions-checkbox",
   );
   subdivisionCheckbox.addEventListener("change", () => {
     if (subdivisionCheckbox.checked) map.showSubdivisions();
@@ -181,7 +196,7 @@ $(window).on("load", function () {
   });
 
   window.statsViewer = new IndividualStatsViewer(
-    document.getElementById("statsviewer")
+    document.getElementById("statsviewer"),
   );
 
   window.statsViewer.initialize().then(() => {
@@ -204,7 +219,7 @@ $(window).on("load", function () {
   });
 
   window.subdivisionDropdown = new Dropdown(
-    document.getElementById("subdivision-dropdown")
+    document.getElementById("subdivision-dropdown"),
   );
 
   subdivisionDropdown.addEventListener((selected) => {
@@ -231,7 +246,7 @@ $(window).on("load", function () {
         window.statsViewer.updateQueryData("continent", selected);
         map.highlightContinent(selected);
       }
-    }
+    },
   );
 
   statsViewer.dropdown.addEventListener((selected) => {
@@ -247,9 +262,79 @@ $(window).on("load", function () {
     statsViewer.updateQueryData("subdivision", undefined);
   });
 
+  // highkey all copypasted from modules/demonlist.js
+  let timeMachineForm = new Form(document.getElementById("time-machine-form"));
+  let destination = timeMachineForm.input("time-machine-destination");
+
+  destination.addValidator(
+    valueMissing,
+    tr(
+      "demonlist",
+      "overview",
+      "time-machine.destination-validator-valuemissing",
+    ),
+  );
+  destination.addValidator(
+    rangeUnderflow,
+    tr(
+      "demonlist",
+      "overview",
+      "time-machine.destination-validator-rangeunderflow",
+    ),
+  );
+
+  var now = new Date();
+  var year = now.getFullYear();
+  var month = String(now.getMonth() + 1).padStart(2, "0");
+  var day = String(now.getDate()).padStart(2, "0");
+  var hours = String(now.getHours()).padStart(2, "0");
+  var minutes = String(now.getMinutes()).padStart(2, "0");
+
+  destination.value = `${year}-${month}-${day}T${hours}:${minutes}`;
+
+  var offset = new Date().getTimezoneOffset();
+  var offsetHours = Math.trunc(offset / 60); // round towards zero to ensure things like GMT-2.5 work
+  var offsetMinutes = Math.abs(offset) % 60;
+
+  timeMachineForm.onSubmit(() => {
+    let time =
+      destination.value +
+      ":00" +
+      (offsetHours < 0 ? "%2B" : "-") +
+      (Math.abs(offsetHours) + "").padStart(2, "0") +
+      ":" +
+      (offsetMinutes + "").padStart(2, "0");
+
+    window.statsViewer.updateQueryData("time", time);
+    window.statsViewer.updateRetrievalQueryData("time", time);
+
+    document.getElementById("active-time-machine-datetime").innerText =
+      new Date(destination.value).toLocaleString(undefined, {
+        dateStyle: "full",
+        timeStyle: "long",
+      });
+    document.getElementById("time-machine").style = "display: none;";
+    document.getElementById("active-time-machine").style = "display: flex;";
+  });
+
+  let showBannedCheckbox = document.getElementById("show-banned-checkbox");
+  showBannedCheckbox.addEventListener("change", () => {
+    if (showBannedCheckbox.checked)
+      window.statsViewer.updateQueryData("showBanned", true);
+    else window.statsViewer.updateQueryData("showBanned", undefined);
+  });
+
+  document
+    .getElementById("active-time-machine-return")
+    .addEventListener("click", () => {
+      window.statsViewer.updateQueryData("time", undefined);
+      window.statsViewer.updateRetrievalQueryData("time", undefined);
+      document.getElementById("active-time-machine").style = "display: none;";
+    });
+
   map.addSelectionListener((countryCode, subdivisionCode) => {
     populateSubdivisionDropdown(subdivisionDropdown, countryCode).then(() =>
-      subdivisionDropdown.selectSilently(subdivisionCode)
+      subdivisionDropdown.selectSilently(subdivisionCode),
     );
 
     statsViewer.dropdown.selectSilently(countryCode);
@@ -278,6 +363,10 @@ function generateStatsViewerPlayer(player) {
   li.className = "white hover";
   li.dataset.id = player.id;
 
+  if (player.banned) {
+    b.className = "disabled";
+  }
+
   if (player.rank) {
     b.appendChild(document.createTextNode("#" + player.rank + " "));
   }
@@ -285,7 +374,10 @@ function generateStatsViewerPlayer(player) {
 
   if (player.nationality) {
     li.appendChild(
-      getCountryFlag(player.nationality.nation, player.nationality.country_code)
+      getCountryFlag(
+        player.nationality.nation,
+        player.nationality.country_code,
+      ),
     );
     li.appendChild(document.createTextNode(" "));
   }

@@ -457,6 +457,7 @@ export class Paginator extends Output {
     this.endpoint = this.html.dataset.endpoint;
     // The endpoint from which the actual objects will be retrieved. By default equal to the pagination endpoint.
     this.retrievalEndpoint = this.endpoint;
+    this.retrievalQueryData = {};
 
     // The link for the request that was made to display the current data (required for refreshing)
     this.currentLink = this.endpoint + "?" + $.param(queryData);
@@ -495,7 +496,9 @@ export class Paginator extends Output {
    * @returns A promise
    */
   selectArbitrary(id) {
-    return get(this.retrievalEndpoint + id + "/").then((response) => {
+    return get(
+      this.retrievalEndpoint + id + "/?" + $.param(this.retrievalQueryData),
+    ).then((response) => {
       this.setError(null);
       this.onReceive(response);
     });
@@ -591,6 +594,22 @@ export class Paginator extends Output {
 
     this.currentLink = this.endpoint + "?" + $.param(this.queryData);
     this.refresh();
+  }
+
+  updateRetrievalQueryData(key, value) {
+    let obj = {};
+    obj[key] = value;
+    this.updateRetrievalQueryData2(obj);
+  }
+
+  updateRetrievalQueryData2(obj) {
+    for (const [key, value] of Object.entries(obj)) {
+      if (value === undefined) delete this.retrievalQueryData[key];
+      else this.retrievalQueryData[key] = value;
+    }
+
+    if (this.currentObject !== null)
+      this.selectArbitrary(this.currentObject.id).catch(displayError(this));
   }
 
   /**
