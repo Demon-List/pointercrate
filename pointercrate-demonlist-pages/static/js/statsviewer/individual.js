@@ -300,7 +300,7 @@ $(window).on("load", function () {
     let time =
       destination.value +
       ":00" +
-      (offsetHours < 0 ? "%2B" : "-") +
+      (offsetHours < 0 ? "+" : "-") +
       (Math.abs(offsetHours) + "").padStart(2, "0") +
       ":" +
       (offsetMinutes + "").padStart(2, "0");
