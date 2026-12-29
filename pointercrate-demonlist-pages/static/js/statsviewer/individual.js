@@ -37,7 +37,7 @@ class IndividualStatsViewer extends StatsViewer {
     const demonPositionKey =
       window.active_list == "demonlist" ? "rated_position" : "position";
 
-    this._rank.innerText = playerData[rankKey] || "-";
+    this._rank.innerText = this.currentlySelected?.dataset.rank || playerData[rankKey] || "-";
     this._score.innerText = playerData[scoreKey]?.toFixed(2) ?? "-";
 
     this.setName(playerData.name, playerData.nationality);
@@ -77,16 +77,20 @@ class IndividualStatsViewer extends StatsViewer {
 
     beaten.sort((r1, r2) => r1.demon.position - r2.demon.position);
 
+    // ngl im not tryna make this clean rewrite's coming anyway
+    let time = this.retrievalQueryData.time;
+    let [list_size, extended_list_size] = !time || new Date(time) >= new Date("2019-07-05") ? [this.list_size, this.extended_list_size] : [50, 100]
+
     let legacy = beaten.filter(
-      (record) => record.demon[demonPositionKey] > this.extended_list_size,
+      (record) => record.demon[demonPositionKey] > extended_list_size,
     );
     let extended = beaten.filter(
       (record) =>
-        record.demon[demonPositionKey] > this.list_size &&
-        record.demon[demonPositionKey] <= this.extended_list_size,
+        record.demon[demonPositionKey] > list_size &&
+        record.demon[demonPositionKey] <= extended_list_size,
     );
     let main = beaten.filter(
-      (record) => record.demon[demonPositionKey] <= this.list_size,
+      (record) => record.demon[demonPositionKey] <= list_size,
     );
 
     this.formatRecordsInto(this._main_beaten, main, true);
@@ -95,11 +99,11 @@ class IndividualStatsViewer extends StatsViewer {
 
     let verifiedExtended = verified.filter(
       (demon) =>
-        demon[demonPositionKey] <= this.extended_list_size &&
-        demon[demonPositionKey] > this.list_size,
+        demon[demonPositionKey] <= extended_list_size &&
+        demon[demonPositionKey] > list_size,
     ).length;
     let verifiedLegacy = verified.filter(
-      (demon) => demon[demonPositionKey] > this.extended_list_size,
+      (demon) => demon[demonPositionKey] > extended_list_size,
     ).length;
 
     this.setCompletionNumber(
@@ -362,6 +366,7 @@ function generateStatsViewerPlayer(player) {
 
   li.className = "white hover";
   li.dataset.id = player.id;
+  if (player.rank) li.dataset.rank = player.rank;
 
   if (player.banned) {
     b.className = "disabled";

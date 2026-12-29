@@ -1,3 +1,8 @@
+DROP INDEX record_additions_id_idx;
+DROP INDEX record_modifications_id_time_idx;
+DROP INDEX record_modifications_player_idx;
+DROP INDEX records_player_idx;
+DROP INDEX demon_modifications_verifier_idx;
 DROP INDEX demon_modifications_rated_idx;
 DROP INDEX demon_modifications_id_time_idx;
 DROP TRIGGER player_merge_trigger ON players;

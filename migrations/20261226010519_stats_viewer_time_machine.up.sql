@@ -41,3 +41,10 @@ CREATE TRIGGER player_merge_trigger AFTER UPDATE ON players FOR EACH ROW EXECUTE
 
 CREATE INDEX demon_modifications_id_time_idx ON demon_modifications (id, time, audit_id);
 CREATE INDEX demon_modifications_rated_idx ON demon_modifications (id, time, audit_id) WHERE rated IS NOT NULL;
+CREATE INDEX demon_modifications_verifier_idx ON demon_modifications (id, time, audit_id) WHERE verifier IS NOT NULL;
+
+
+CREATE INDEX records_player_idx ON records (player);
+CREATE INDEX record_modifications_player_idx ON record_modifications (player) WHERE player IS NOT NULL;
+CREATE INDEX record_modifications_id_time_idx ON record_modifications (id, time, audit_id);
+CREATE INDEX record_additions_id_idx ON record_additions (id);

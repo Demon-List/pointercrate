@@ -79,105 +79,48 @@ impl FullPlayer {
 
         // in the player score log, true/false represents demonlist/r+list
         for list in [true, false] {
-            let score = sqlx::query_scalar!(
-                "SELECT score FROM player_score_log WHERE list = $1 AND player = $2 AND time < $3 ORDER BY time DESC LIMIT 1",
-                list,
-                id,
-                time
-            )
-            .fetch_optional(&mut *connection)
-            .await?
-            .flatten()
-            .filter(|_| !self.player.base.banned);
-
-            let rank = match score {
-                Some(score) if score > 0.0 => {
-                    sqlx::query_scalar!(
-                        r#"SELECT COUNT(*) + 1
-                        FROM (
-                            SELECT DISTINCT ON (player) player, score
-                            FROM player_score_log
-                            WHERE list = $1 AND time < $2
-                            ORDER BY player, time DESC
-                        ) log
-                        WHERE score > $3 AND player NOT IN (SELECT id FROM players WHERE banned)"#,
-                        list,
-                        time,
-                        score
-                    )
-                    .fetch_one(&mut *connection)
-                    .await?
-                },
-                _ => None,
-            };
+            let score = sqlx::query_file_scalar!("sql/player_historical_score.sql", list, id, time)
+                .fetch_optional(&mut *connection)
+                .await?
+                .flatten()
+                .filter(|_| !self.player.base.banned);
 
             if list {
                 self.player.rated_score = score;
-                self.player.rated_rank = rank;
             } else {
                 self.player.score = score;
-                self.player.rank = rank;
             }
         }
 
-        self.records = sqlx::query!(
-            r#"SELECT records.id, progress, CASE WHEN players.link_banned THEN NULL ELSE records.video::text END, demons.id AS demon_id,
-             demons.name, demons.position, demons.rated_position FROM records INNER JOIN demons ON records.demon = demons.id INNER JOIN players ON players.id
-             = $1 WHERE status_ = 'APPROVED' AND records.player = $1 AND records.date < $2"#,
-            id,
-            time
-        )
-        .fetch_all(&mut *connection)
-        .await?
-        .into_iter()
-        .map(|row| MinimalRecordD {
-            id: row.id,
-            progress: row.progress,
-            video: row.video,
-            status: RecordStatus::Approved,
-            demon: MinimalDemon {
-                id: row.demon_id,
-                position: row.position,
-                rated_position: row.rated_position,
-                name: row.name,
-            },
-        })
-        .collect();
+        self.records = sqlx::query_file!("sql/player_historical_records.sql", id, time)
+            .fetch_all(&mut *connection)
+            .await?
+            .into_iter()
+            .map(|row| MinimalRecordD {
+                id: row.id,
+                progress: row.progress,
+                video: row.video,
+                status: RecordStatus::Approved,
+                demon: MinimalDemon {
+                    id: row.demon_id,
+                    position: row.position,
+                    rated_position: row.rated_position,
+                    name: row.name,
+                },
+            })
+            .collect();
 
-        self.verified = sqlx::query_as!(
-            MinimalDemon,
-            r#"SELECT demons.id, name, position, rated_position FROM demons LEFT JOIN demon_additions ON demon_additions.id = demons.id
-             WHERE verifier = $1 AND COALESCE(demon_additions.time, '-infinity') < $2"#,
-            id,
-            time
-        )
-        .fetch_all(&mut *connection)
-        .await?;
+        self.verified = sqlx::query_file_as!(MinimalDemon, "sql/player_historical_verified.sql", id, time)
+            .fetch_all(&mut *connection)
+            .await?;
 
-        self.published = sqlx::query_as!(
-            MinimalDemon,
-            r#"SELECT demons.id, name, position, rated_position FROM demons LEFT JOIN demon_additions ON demon_additions.id = demons.id
-             WHERE publisher = $1 AND COALESCE(demon_additions.time, '-infinity') < $2"#,
-            id,
-            time
-        )
-        .fetch_all(&mut *connection)
-        .await?;
+        self.published = sqlx::query_file_as!(MinimalDemon, "sql/player_historical_published.sql", id, time)
+            .fetch_all(&mut *connection)
+            .await?;
 
-        self.created = sqlx::query_as!(
-            MinimalDemon,
-            r#"SELECT demons.id, demons.name, demons.position, demons.rated_position FROM demons INNER JOIN creators ON demons.id = creators.demon
-             LEFT JOIN demon_additions ON demon_additions.id = demons.id
-             WHERE creators.creator = $1 AND COALESCE(
-                (SELECT MAX(time) FROM creator_additions WHERE creator_additions.demon = creators.demon AND creator_additions.creator = creators.creator),
-                demon_additions.time,
-                '-infinity'
-             ) < $2"#,
-            id,
-            time
-        )
-        .fetch_all(&mut *connection)
-        .await?;
+        self.created = sqlx::query_file_as!(MinimalDemon, "sql/player_historical_created.sql", id, time)
+            .fetch_all(&mut *connection)
+            .await?;
 
         let ids: Vec<i32> = self
             .records
@@ -188,20 +131,12 @@ impl FullPlayer {
             .chain(self.created.iter().map(|demon| demon.id))
             .collect();
 
-        let positions: HashMap<i32, (Option<i16>, Option<i16>, Option<bool>)> = sqlx::query!(
-            r#"SELECT ids.id AS "id!",
-                (SELECT position FROM demon_modifications WHERE id = ids.id AND time >= $2 AND position != -1 ORDER BY time, audit_id LIMIT 1),
-                (SELECT rated_position FROM demon_modifications WHERE id = ids.id AND time >= $2 AND rated_position IS NOT NULL ORDER BY time, audit_id LIMIT 1),
-                (SELECT rated FROM demon_modifications WHERE id = ids.id AND time >= $2 AND rated IS NOT NULL ORDER BY time, audit_id LIMIT 1)
-             FROM UNNEST($1::INT[]) AS ids(id)"#,
-            &ids,
-            time
-        )
-        .fetch_all(connection)
-        .await?
-        .into_iter()
-        .map(|row| (row.id, (row.position, row.rated_position, row.rated)))
-        .collect();
+        let positions: HashMap<i32, (i16, Option<i16>)> = sqlx::query_file!("sql/player_historical_demon_positions.sql", &ids, time)
+            .fetch_all(connection)
+            .await?
+            .into_iter()
+            .map(|row| (row.id, (row.position, row.rated_position)))
+            .collect();
 
         for demon in self
             .records
@@ -211,13 +146,10 @@ impl FullPlayer {
             .chain(self.published.iter_mut())
             .chain(self.created.iter_mut())
         {
-            let (position, rated_position, rated) = positions.get(&demon.id).copied().unwrap_or_default();
-
-            demon.position = position.unwrap_or(demon.position);
-            demon.rated_position = match rated.unwrap_or(demon.rated_position.is_some()) {
-                true => rated_position.or(demon.rated_position),
-                false => None,
-            };
+            if let Some(&(position, rated_position)) = positions.get(&demon.id) {
+                demon.position = position;
+                demon.rated_position = rated_position;
+            }
         }
 
         Ok(())
