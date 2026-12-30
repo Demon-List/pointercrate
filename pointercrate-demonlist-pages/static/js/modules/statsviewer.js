@@ -105,6 +105,9 @@ export class StatsViewer extends FilteredPaginator {
       this.list_size = data.data["list_size"];
       this.extended_list_size = data.data["extended_list_size"];
 
+      this.old_list_size = 50;
+      this.old_list_size = 100;
+
       super.initialize();
     });
   }
@@ -172,12 +175,17 @@ export class StatsViewer extends FilteredPaginator {
     const demonPositionKey =
       window.active_list == "demonlist" ? "rated_position" : "position";
 
+    let time = this.retrievalQueryData.time;
+    let [list_size, extended_list_size] = !time || new Date(time) >= new Date("2019-07-05") 
+      ? [this.list_size, this.extended_list_size] 
+      : [this.old_list_size, this.old_extended_list_size] 
+
     if (dontStyle) {
       element = document.createElement("span");
     } else {
-      if (demon[demonPositionKey] <= this.list_size) {
+      if (demon[demonPositionKey] <= list_size) {
         element = document.createElement("b");
-      } else if (demon[demonPositionKey] <= this.extended_list_size) {
+      } else if (demon[demonPositionKey] <= extended_list_size) {
         element = document.createElement("span");
       } else {
         element = document.createElement("i");

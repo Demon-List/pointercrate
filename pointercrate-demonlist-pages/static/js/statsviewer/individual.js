@@ -79,7 +79,9 @@ class IndividualStatsViewer extends StatsViewer {
 
     // ngl im not tryna make this clean rewrite's coming anyway
     let time = this.retrievalQueryData.time;
-    let [list_size, extended_list_size] = !time || new Date(time) >= new Date("2019-07-05") ? [this.list_size, this.extended_list_size] : [50, 100]
+    let [list_size, extended_list_size] = !time || new Date(time) >= new Date("2019-07-05") 
+      ? [this.list_size, this.extended_list_size] 
+      : [this.old_list_size, this.old_extended_list_size] 
 
     let legacy = beaten.filter(
       (record) => record.demon[demonPositionKey] > extended_list_size,
