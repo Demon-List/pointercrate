@@ -10,7 +10,7 @@ WITH player_ids AS (
 SELECT DISTINCT ON (demons.id)
     old.id AS "id!",
     old.progress AS "progress!",
-    CASE WHEN players.link_banned THEN NULL ELSE old.video::text END AS video,
+    CASE WHEN players.link_banned OR old.deleted THEN NULL ELSE old.video::text END AS video,
     demons.id AS demon_id,
     demons.name,
     demons.position,
@@ -18,6 +18,7 @@ SELECT DISTINCT ON (demons.id)
 FROM (
     SELECT
         ids.id,
+        records.id IS NULL AS deleted,
         COALESCE((SELECT player FROM record_modifications WHERE id = ids.id AND time >= $2 AND player IS NOT NULL ORDER BY time, audit_id LIMIT 1), records.player) AS player,
         COALESCE((SELECT demon FROM record_modifications WHERE id = ids.id AND time >= $2 AND demon IS NOT NULL ORDER BY time, audit_id LIMIT 1), records.demon) AS demon,
         COALESCE((SELECT status_ FROM record_modifications WHERE id = ids.id AND time >= $2 AND status_ IS NOT NULL ORDER BY time, audit_id LIMIT 1), records.status_) AS status_,
