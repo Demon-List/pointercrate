@@ -39,6 +39,9 @@ pub struct DemonIdPagination {
     level_id: Option<i64>,
 
     #[serde(default, deserialize_with = "non_nullable")]
+    rated: Option<bool>,
+
+    #[serde(default, deserialize_with = "non_nullable")]
     #[serde(rename = "requirement__gt")]
     requirement_gt: Option<i16>,
 
@@ -82,6 +85,7 @@ impl Paginatable<DemonIdPagination> for Demon {
             .bind(query.publisher_name.as_deref())
             .bind(query.name_contains.as_deref())
             .bind(query.level_id)
+            .bind(query.rated)
             .bind(query.params.limit + 1)
             .fetch(connection);
 
@@ -153,6 +157,9 @@ pub struct DemonPositionPagination {
     pub level_id: Option<i64>,
 
     #[serde(default, deserialize_with = "non_nullable")]
+    pub rated: Option<bool>,
+
+    #[serde(default, deserialize_with = "non_nullable")]
     #[serde(rename = "requirement__gt")]
     pub requirement_gt: Option<i16>,
 
@@ -196,6 +203,7 @@ impl Paginatable<DemonPositionPagination> for Demon {
             .bind(query.publisher_name.as_deref())
             .bind(query.name_contains.as_deref())
             .bind(query.level_id)
+            .bind(query.rated)
             .bind(query.params.limit + 1)
             .fetch(connection);
 
